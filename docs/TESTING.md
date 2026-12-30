@@ -3,35 +3,23 @@
 ## Running
 
 ```sh
-php vendor/bin/phpunit   # PHPUnit tests, property tests included
-php scripts/check.php    # every gate, as CI and the factory run it
+composer install
+php vendor/bin/phpunit
 ```
 
 ## Policy
 
-- Line coverage of `src/` (measured by PHPUnit with pcov or Xdebug) must stay at or above 80 %;
-  the gate fails below it.
-- Tests exercise the public API. They assert every observable effect: returned values, thrown
-  exceptions (`expectException`) and their messages.
-- Property tests state invariants such as idempotence or round trips: a data provider generates
-  inputs with `Random\Randomizer` over a seeded `Mt19937` engine, so every run checks the same cases.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order (PHPUnit runs
-  them in random order).
+- The suite uses PHPUnit. `tests/WooOrderSourceTest.php` uses Brain Monkey to replace `wc_get_orders()`; no WordPress or WooCommerce code is loaded.
+- Tests use in-memory order doubles and `php://temp` streams. They make no network calls and do not depend on the wall clock or test order.
+- Each test asserts observable output or return values; `ExportTest` checks CSV rows, journal lines and balance, JSON Lines fields, rejection messages, filters, formula escaping, personal-data opt-in, decimal sums and pagination.
 
 ## Tiers
 
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance
-  on small fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Mark the test class or method
-  with `#[Group('conformance')]`; the tests gate excludes the group (`--exclude-group
-  conformance`) unless `scripts/check.php` runs with `FABRICA_CI=1`, while PHPStan always
-  analyses it. The CI `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools are
-  installed by the optional `ci/conformance-setup.sh` (bash, CI only; verify every download
-  against a pinned SHA-256), and tests call `self::markTestSkipped()` with a clear message when
-  their tool is missing.
+There is one tier: the PHPUnit tests in `tests/`. No external tools, downloads or conformance groups are used.
 
 ## Layout
 
-Tests live in `tests/` in the namespace `Trysac\WoocommerceOrderExport\Tests`, one `*Test.php` class per
-area. Fixtures and golden files go in `tests/fixtures/` (read them with `__DIR__ . '/fixtures/...'`).
+Tests live in `tests/` under the namespace `Trysac\WoocommerceOrderExport\Tests`.
+
+- `tests/ExportTest.php` — `CsvFormat`, `JsonLinesFormat`, `JournalFormat`, `Exporter`, `OrderFilter`, `OrderSource` pagination, formula escaping, personal data, decimal accuracy and combined filters (including `America/Lima` and `UTC`).
+- `tests/WooOrderSourceTest.php` — `WooOrderSource` calls to `wc_get_orders()` (`limit`, `paged`, `type`, optional `status`), mapping of orders and refunds, plain objects wrapped by `WcOrderAdapter`, negative refund amounts and journal refund lines.
