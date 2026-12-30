@@ -1,0 +1,1 @@
+{"lang": "php", "package": "trysac/u636-woocommerce-order-export", "commands": {"install": [["composer", "install", "--no-interaction", "--no-progress", "--prefer-dist"]], "check": [["php", "scripts/check.php"]]}}
